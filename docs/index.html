@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Complaint Line Fieldbook: حاسبة خط الشكوى</title>
+<meta name="description" content="Upload a CSV of complaints, see the top cause and its cost. No install. Nothing leaves your browser.">
+<style>
+:root{--bg:#E4E6F7;--ink:#1B2A4A;--lime:#B5E61D;--card:#fff;--muted:#4a5578;--line:#c9cdea}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.7}
+main{max-width:880px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.25;margin:8px 0}
+.tag{font-weight:700;letter-spacing:.02em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;margin:20px 0;box-shadow:0 2px 10px rgba(27,42,74,.06)}
+button,.btn{font:inherit;font-weight:700;border-radius:12px;border:1px solid var(--ink);background:#fff;color:var(--ink);padding:12px 20px;cursor:pointer;display:inline-block;text-decoration:none}
+button:focus-visible,.btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.cta{background:var(--lime);border-color:var(--lime)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+ol.steps{padding-inline-start:22px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line)}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+.big{font-size:clamp(22px,4vw,32px);font-weight:800;line-height:1.4}
+.muted{color:var(--muted)}
+[hidden]{display:none!important}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.lang{float:inline-end}
+@media(max-width:560px){.card{padding:18px}button,.btn{width:100%;text-align:center}}
+</style>
+</head>
+<body>
+<main>
+<button class="lang" id="langBtn" type="button">English</button>
+<p class="tag">Mo-yf.me · HECTORIAL PRODUCT MANAGER</p>
+<h1 data-ar="حاسبة خط الشكوى" data-en="Complaint Line Calculator">حاسبة خط الشكوى</h1>
+<p data-ar="عميل بيشتكي من نفس الحاجة كل يوم؟ ارفع ملف الشكاوى، وهنقولك أكبر سبب وبيكلفك كام. من غير تثبيت، والملف ما بيطلعش من جهازك."
+   data-en="Same complaint every day? Upload your complaints file and see the top cause and what it costs you. No install, and your file never leaves your device.">عميل بيشتكي من نفس الحاجة كل يوم؟ ارفع ملف الشكاوى، وهنقولك أكبر سبب وبيكلفك كام. من غير تثبيت، والملف ما بيطلعش من جهازك.</p>
+
+<section class="card">
+<h2 data-ar="٣ خطوات بس" data-en="Just 3 steps">٣ خطوات بس</h2>
+<ol class="steps">
+<li data-ar="نزّل قالب الملف واملاه: كل سطر شكوى واحدة." data-en="Download the template and fill it: one row per complaint.">نزّل قالب الملف واملاه: كل سطر شكوى واحدة.</li>
+<li data-ar="ارفعه هنا بالزرار الأخضر." data-en="Upload it here with the green button.">ارفعه هنا بالزرار الأخضر.</li>
+<li data-ar="اقرأ النتيجة: أكبر سبب، نسبته، وتكلفته في الشهر." data-en="Read the result: top cause, its share, and its monthly cost.">اقرأ النتيجة: أكبر سبب، نسبته، وتكلفته في الشهر.</li>
+</ol>
+<div class="row">
+<label class="btn cta" for="file" data-ar="ارفع ملف الشكاوى CSV" data-en="Upload complaints CSV">ارفع ملف الشكاوى CSV</label>
+<input type="file" id="file" accept=".csv,text/csv">
+<button type="button" id="sampleBtn" data-ar="جرّب بمثال جاهز" data-en="Try the ready example">جرّب بمثال جاهز</button>
+<button type="button" id="templateBtn" data-ar="نزّل القالب الفاضي" data-en="Download empty template">نزّل القالب الفاضي</button>
+</div>
+<p class="muted" data-ar="الأعمدة: cause السبب، minutes الدقائق، cost_per_hour تكلفة الساعة. لو نسيت الدقائق أو التكلفة هنحسب ٨ دقائق و١٥ في الساعة."
+   data-en="Columns: cause, minutes, cost_per_hour. If minutes or cost are missing we assume 8 minutes and 15 per hour.">الأعمدة: cause السبب، minutes الدقائق، cost_per_hour تكلفة الساعة. لو نسيت الدقائق أو التكلفة هنحسب ٨ دقائق و١٥ في الساعة.</p>
+<p id="error" role="alert" hidden></p>
+</section>
+
+<section class="card" id="result" hidden aria-live="polite">
+<h2 data-ar="النتيجة" data-en="Result">النتيجة</h2>
+<p class="big" id="headline"></p>
+<p id="detail"></p>
+<table>
+<thead><tr>
+<th data-ar="السبب" data-en="Cause">السبب</th>
+<th data-ar="العدد" data-en="Count">العدد</th>
+<th data-ar="النسبة" data-en="Share">النسبة</th>
+<th data-ar="الحالة" data-en="Status">الحالة</th>
+</tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<p class="muted" data-ar="الخط الأحمر: أي سبب فوق ١٠٪ من الشكاوى لازم له مالك واحد وتاريخ إصلاح. التكلفة الشهرية على أساس إن الملف ده أسبوع واحد."
+   data-en="Red line: any cause above 10% of complaints needs one owner and a fix date. Monthly cost assumes this file is one week.">الخط الأحمر: أي سبب فوق ١٠٪ من الشكاوى لازم له مالك واحد وتاريخ إصلاح. التكلفة الشهرية على أساس إن الملف ده أسبوع واحد.</p>
+<div class="row">
+<button type="button" id="cardBtn" data-ar="نزّل كارت القرار" data-en="Download decision card">نزّل كارت القرار</button>
+</div>
+</section>
+
+<section class="card">
+<h2 data-ar="الطريقة في ٧ كلمات" data-en="The method in 7 words">الطريقة في ٧ كلمات</h2>
+<p data-ar="اسمع، عد، سبّب، سعّر، قرر، جرّب، راجع. ما تعتذرش وخلاص: عد الشكوى، اعرف سببها، احسب خسارتها، صلّح السبب، وبعدين اتأكد إن الخسارة وقفت."
+   data-en="Listen, count, cause, price, decide, test, review. Do not just say sorry: count the complaint, find its cause, price the loss, fix the cause, then check the loss stopped.">اسمع، عد، سبّب، سعّر، قرر، جرّب، راجع. ما تعتذرش وخلاص: عد الشكوى، اعرف سببها، احسب خسارتها، صلّح السبب، وبعدين اتأكد إن الخسارة وقفت.</p>
+</section>
+</main>
+<script>
+"use strict";
+var lang="ar", last=null;
+var T={
+ ar:{top:function(c,n,p){return "أكبر سبب: "+c+": "+n+" شكوى ("+p+"٪)";},
+     detail:function(t,h,m){return "من أصل "+t+" شكوى. وقت الفريق "+h+" ساعة، والتكلفة حوالي "+m+" في الشهر لو ده أسبوع واحد.";},
+     red:"خط أحمر",ok:"تحت الخط",err:"الملف فاضي أو مش CSV. جرّب القالب أو المثال الجاهز.",
+     card:function(r){return "كارت قرار: خط الشكوى\nأكبر سبب: "+r.top_cause+" ("+r.top_count+" من "+r.total+"، "+r.top_percent+"٪)\nساعات الفريق: "+r.agent_hours+"\nالتكلفة الشهرية التقديرية: "+r.monthly_cost_if_weekly+"\nالمالك: ____  تاريخ الإصلاح: ____\nهنقيس بعد ١٤ يوم: هل السبب ده قل؟\n";}},
+ en:{top:function(c,n,p){return "Top cause: "+c+": "+n+" complaints ("+p+"%)";},
+     detail:function(t,h,m){return "Out of "+t+" complaints. Team time "+h+" hours, cost about "+m+" per month if this file is one week.";},
+     red:"Red line",ok:"Under the line",err:"The file is empty or not a CSV. Try the template or the ready example.",
+     card:function(r){return "Decision card: Complaint Line\nTop cause: "+r.top_cause+" ("+r.top_count+" of "+r.total+", "+r.top_percent+"%)\nTeam hours: "+r.agent_hours+"\nEstimated monthly cost: "+r.monthly_cost_if_weekly+"\nOwner: ____  Fix date: ____\nMeasure in 14 days: did this cause drop?\n";}}
+};
+function parseCSV(text){
+ var rows=[],row=[],cur="",q=false,i,c;
+ text=text.replace(/^\uFEFF/,"");
+ for(i=0;i<text.length;i++){c=text[i];
+  if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=c;}
+  else if(c==='"')q=true;
+  else if(c===","){row.push(cur);cur="";}
+  else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cur);cur="";if(row.join("").trim()!=="")rows.push(row);row=[];}
+  else cur+=c;}
+ row.push(cur);if(row.join("").trim()!=="")rows.push(row);
+ return rows;
+}
+var ALIAS={cause:["cause","السبب","reason"],minutes:["minutes","الدقائق","دقائق","mins"],cost_per_hour:["cost_per_hour","تكلفة_الساعة","تكلفة الساعة","cost"]};
+function analyzeCSV(text){
+ var rows=parseCSV(text); if(rows.length<2)return null;
+ var head=rows[0].map(function(h){return h.trim().toLowerCase();}),idx={};
+ Object.keys(ALIAS).forEach(function(k){idx[k]=-1;ALIAS[k].forEach(function(a){var j=head.indexOf(a.toLowerCase());if(j>=0)idx[k]=j;});});
+ if(idx.cause<0)idx.cause=0;
+ var counts={},total=0,minutes=0,cost=0;
+ rows.slice(1).forEach(function(r){
+  var cause=(r[idx.cause]||"").trim(); if(!cause)return;
+  var m=idx.minutes>=0?parseFloat(r[idx.minutes]):NaN; if(!(m>0))m=8;
+  var cp=idx.cost_per_hour>=0?parseFloat(r[idx.cost_per_hour]):NaN; if(!(cp>0))cp=15;
+  counts[cause]=(counts[cause]||0)+1; total++; minutes+=m; cost+=m/60*cp;});
+ if(!total)return null;
+ var sorted=Object.keys(counts).map(function(c){return{cause:c,count:counts[c],percent:Math.round(counts[c]/total*1000)/10};})
+   .sort(function(a,b){return b.count-a.count;});
+ return{total:total,top_cause:sorted[0].cause,top_count:sorted[0].count,top_percent:sorted[0].percent,
+  red_line_causes:sorted.filter(function(s){return s.count/total>0.10;}).map(function(s){return s.cause;}),
+  agent_hours:Math.round(minutes/60*10)/10,monthly_cost_if_weekly:Math.round(cost*4.33),sorted:sorted};
+}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function render(r){
+ last=r; var t=T[lang];
+ document.getElementById("result").hidden=false;
+ document.getElementById("headline").textContent=t.top(r.top_cause,r.top_count,r.top_percent);
+ document.getElementById("detail").textContent=t.detail(r.total,r.agent_hours,r.monthly_cost_if_weekly);
+ document.getElementById("rows").innerHTML=r.sorted.map(function(s){
+  var red=s.count/r.total>0.10;
+  return "<tr><td>"+esc(s.cause)+"</td><td class='num'>"+s.count+"</td><td class='num'>"+s.percent+"%</td><td>"+(red?t.red:t.ok)+"</td></tr>";}).join("");
+}
+function fail(){var e=document.getElementById("error");e.hidden=false;e.textContent=T[lang].err;}
+function download(name,text){
+ var a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob(["\uFEFF"+text],{type:"text/plain;charset=utf-8"}));
+ a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+function sampleCSV(){
+ var plan=[["where_is_my_order",34],["refund_delay",22],["price_question",18],["no_reply",14],["address_change",12]],out=["id,cause,minutes,cost_per_hour,channel,verbatim"],id=1;
+ plan.forEach(function(p){for(var i=0;i<p[1];i++)out.push((id++)+","+p[0]+",8,15,whatsapp,example words");});
+ return out.join("\n");
+}
+if(typeof document!=="undefined"&&document.getElementById("file")){
+ document.getElementById("file").addEventListener("change",function(ev){
+  var f=ev.target.files[0]; if(!f)return;
+  f.text().then(function(text){var r=analyzeCSV(text);document.getElementById("error").hidden=true;if(r)render(r);else fail();});
+ });
+ document.getElementById("sampleBtn").addEventListener("click",function(){render(analyzeCSV(sampleCSV()));});
+ document.getElementById("templateBtn").addEventListener("click",function(){
+  download("complaints-template.csv","cause,minutes,cost_per_hour\nwhere_is_my_order,8,15\nrefund_delay,10,15\n");});
+ document.getElementById("cardBtn").addEventListener("click",function(){if(last)download("decision-card.txt",T[lang].card(last));});
+ document.getElementById("langBtn").addEventListener("click",function(){
+  lang=lang==="ar"?"en":"ar";
+  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  this.textContent=lang==="ar"?"English":"العربية";
+  document.querySelectorAll("[data-ar]").forEach(function(el){el.textContent=el.dataset[lang];});
+  if(last)render(last);});
+}
+if(typeof module!=="undefined")module.exports={analyzeCSV:analyzeCSV,parseCSV:parseCSV,sampleCSV:sampleCSV};
+</script>
+</body>
+</html>
