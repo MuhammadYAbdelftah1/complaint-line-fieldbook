@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Complaint Line Fieldbook: حاسبة خط الشكوى</title>
 <meta name="description" content="Upload a CSV of complaints, see the top cause and its cost. No install. Nothing leaves your browser.">
-<style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;600;700&family=JetBrains+Mono:wght@500&family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet"><style>
 :root{--bg:#E4E6F7;--ink:#1B2A4A;--lime:#B5E61D;--card:#fff;--muted:#4a5578;--line:#c9cdea}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.7}
-main{max-width:880px;margin:0 auto;padding:32px 20px 64px}
-h1{font-size:clamp(28px,5vw,44px);line-height:1.25;margin:8px 0}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:17px;line-height:1.7}
+main{max-width:1080px;margin:0 auto;padding:32px 20px 64px}
+h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(2rem,5vw,3.3rem);line-height:1.35;margin:0 0 14px} [dir=rtl] h1{font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:700} h2{font-family:"Playfair Display",Georgia,serif} [dir=rtl] h2{font-family:"IBM Plex Sans Arabic",sans-serif}
 .tag{font-weight:700;letter-spacing:.02em}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;margin:20px 0;box-shadow:0 2px 10px rgba(27,42,74,.06)}
+.card{background:#F4F5FC;border:1px solid var(--line);border-radius:16px;padding:36px;margin:20px 0;box-shadow:0 10px 30px rgba(27,42,74,.07)}
 button,.btn{font:inherit;font-weight:700;border-radius:12px;border:1px solid var(--ink);background:#fff;color:var(--ink);padding:12px 20px;cursor:pointer;display:inline-block;text-decoration:none}
 button:focus-visible,.btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .cta{background:var(--lime);border-color:var(--lime)}
@@ -26,7 +26,7 @@ th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line)}
 [hidden]{display:none!important}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .lang{float:inline-end}
-@media(max-width:560px){.card{padding:18px}button,.btn{width:100%;text-align:center}}
+#result{opacity:0;transform:translateY(12px);transition:opacity .45s ease,transform .45s ease} #result.show{opacity:1;transform:none} html{scroll-behavior:smooth} @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}} @media(max-width:560px){.card{padding:18px}button,.btn{width:100%;text-align:center}}
 </style>
 </head>
 <body>
@@ -128,7 +128,7 @@ function analyzeCSV(text){
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function render(r){
  last=r; var t=T[lang];
- document.getElementById("result").hidden=false;
+ var res=document.getElementById("result");res.hidden=false;requestAnimationFrame(function(){res.classList.add("show");res.scrollIntoView({behavior:"smooth",block:"nearest"});});
  document.getElementById("headline").textContent=t.top(r.top_cause,r.top_count,r.top_percent);
  document.getElementById("detail").textContent=t.detail(r.total,r.agent_hours,r.monthly_cost_if_weekly);
  document.getElementById("rows").innerHTML=r.sorted.map(function(s){
